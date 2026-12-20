@@ -82,6 +82,24 @@ html:has(#archive[open]) { overflow: hidden; }
 #pwa[data-state="ready"] #pwa-status::before { background: #327958; }
 #pwa-action { color: var(--accent); min-height: 40px; }
 #pwa-help { margin: 0 0 12px; }
+#consent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .86rem;
+}
+#consent strong { display: block; margin-bottom: 3px; }
+#consent-detail { color: var(--muted); }
+#consent-privacy { display: inline-block; margin-inline-start: .35em; }
+.consent-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; flex: none; }
+.consent-actions button { min-height: 44px; padding: 6px 12px; border: 1px solid var(--muted); border-radius: 5px; background: var(--card); }
+.consent-actions button:is(:hover, [aria-pressed=true]) { border-color: var(--accent); color: var(--accent); }
+#consent-settings { flex: none; font: .85rem 'Segoe UI', sans-serif; text-decoration: underline; min-height: 42px; }
+@media (max-width: 760px) {
+  #consent { flex-direction: column; align-items: stretch; }
+}
 @media (display-mode: standalone) {
   body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   main .hero { display: none; }

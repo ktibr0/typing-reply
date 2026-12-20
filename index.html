@@ -38,6 +38,17 @@
         </div>
         <p id="pwa-help" hidden></p>
       </section>
+      <section id="consent" hidden tabindex="-1" aria-labelledby="consent-question">
+        <div>
+          <strong id="consent-question"></strong>
+          <span id="consent-detail"></span>
+          <a id="consent-privacy" href="https://yandex.ru/legal/confidential/" rel="noopener noreferrer" target="_blank"></a>
+        </div>
+        <div class="consent-actions">
+          <button type="button" id="consent-yes"></button>
+          <button type="button" id="consent-no"></button>
+        </div>
+      </section>
 
       <!-- Instagram/TikTok/Facebook in-app browsers: “Send” often doesn't work there. Shown by main.ts. -->
       <div id="inapp" class="inapp" role="note" hidden>
@@ -187,6 +198,7 @@
       </details>
       <footer>
         <p data-i18n="footer"></p>
+        <button id="consent-settings" type="button" aria-controls="consent" hidden></button>
         <a href="https://github.com/lgordey/typing-reply" target="_blank" rel="noopener"><span data-i18n="original"></span> · Gordey ↗</a>
       </footer>
     </main>
