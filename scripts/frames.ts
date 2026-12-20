@@ -6,17 +6,13 @@
  *   npm run frames -- "" ru drafts 2,6,end 1 never      # a ready-made scenario (text is ignored)
  *   → out/frames/frame-<t>.png
  */
-import { GlobalFonts, createCanvas } from '@napi-rs/canvas';
+import './canvas-fonts';
+import { createCanvas } from '@napi-rs/canvas';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { renderFrame } from '../src/render/renderFrame';
 import { generateTimeline, isPresetId, type Mode } from '../src/timeline';
 import { UI_STRINGS, type Lang } from '../src/i18n';
 
-const require = createRequire(import.meta.url);
-for (const f of ['latin-400', 'latin-600', 'cyrillic-400', 'cyrillic-600']) {
-  GlobalFonts.registerFromPath(require.resolve(`@fontsource/inter/files/inter-${f}-normal.woff2`), 'Inter');
-}
 
 const [text = 'Hey! Anyway, let’s meet tomorrow at 5', lang = 'en', mode = 'normal', times = '0.5,1.5,3,end', seed = '1', preset] =
   process.argv.slice(2);

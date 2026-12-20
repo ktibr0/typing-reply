@@ -1,3 +1,4 @@
+import '../../scripts/canvas-fonts';
 import { createCanvas } from '@napi-rs/canvas';
 import { describe, expect, it } from 'vitest';
 import { generateTimeline } from '../timeline';

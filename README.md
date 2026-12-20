@@ -26,10 +26,15 @@ You need Node.js 24 and a modern browser with WebCodecs. Run these commands in t
 
 ```sh
 npm ci
+npm test
 npm run build
 npx vite preview --host 127.0.0.1 --port 4173 --strictPort
 ```
 
 After starting the server, open the local address shown in the terminal. Press Ctrl+C to stop the server.
+
+The live site updates automatically from Forgejo `main` after checks and a production build. If the check after switching releases fails, the previous release is restored automatically. GitHub is a public copy. Pushing there does not deploy the site.
+
+For a PWA update, save your scenario and download your video, close other app tabs, then confirm **Update**. If an older version remains open, reconnect, reopen the app and accept the update when offered.
 
 Licensed under [MIT](LICENSE).

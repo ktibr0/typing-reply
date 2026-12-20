@@ -3,16 +3,12 @@
  *   public/og.jpg (1200×630) and public/apple-touch-icon.png (180×180).
  *   npm run og
  */
-import { GlobalFonts, createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
+import './canvas-fonts';
+import { createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { renderFrame } from '../src/render/renderFrame';
 import { generateTimeline, stateAt } from '../src/timeline';
 
-const require = createRequire(import.meta.url);
-for (const f of ['latin-400', 'latin-600', 'cyrillic-400', 'cyrillic-600']) {
-  GlobalFonts.registerFromPath(require.resolve(`@fontsource/inter/files/inter-${f}-normal.woff2`), 'Inter');
-}
 const FONT = 'Inter, "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 const BLUE = '#0b84fe';
 
