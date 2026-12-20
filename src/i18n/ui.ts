@@ -90,7 +90,7 @@ export const UI_STRINGS = {
     about3: 'It’s a joke, not a war. Send it, laugh together — and maybe the next message will arrive as text.',
     about5:
       'To be clear: voice messages are great when there’s no better way. If you’re driving, find typing or reading the screen hard, or your hands are just busy — record away. The joke is about the habit of sending a two-minute voice note where one line would do, and it’s meant for people who’ll laugh along with you.',
-    about4: 'The video is created on this device. Optional Yandex Metrica records page views and successful video creation after your consent. Your text and files are never sent to it.',
+    about4: 'The video is created on your device. Your text, scenarios and finished video stay with you.',
     contactLead:
       'Ideas or found a bug?',
     inappHint:
@@ -220,7 +220,7 @@ export const UI_STRINGS = {
     about3: 'Это шутка, а не война. Отправь, посмейтесь вместе — и, может быть, следующее сообщение придёт текстом.',
     about5:
       'Важно: голосовые — отличная штука, когда по-другому никак. Если ты за рулём, тебе трудно печатать или видеть экран, или просто заняты руки — записывай и не сомневайся. Шутка не про это, а про привычку присылать двухминутное голосовое там, где хватило бы одной строчки. И она для тех, кто посмеётся вместе с тобой.',
-    about4: 'Видео создаётся на этом устройстве. После согласия Яндекс Метрика учитывает просмотр страницы и успешное создание видео. Текст и файлы ей не передаются.',
+    about4: 'Видео создаётся на твоём устройстве. Текст, сценарии и готовый ролик остаются у тебя.',
     contactLead:
       'Есть идеи или нашли баг?',
     inappHint:
@@ -350,7 +350,7 @@ export const UI_STRINGS = {
     about3: 'Es una broma, no una guerra. Envíalo, ríanse juntos y, quizá, el próximo mensaje llegue por escrito.',
     about5:
       'Que quede claro: los audios son geniales cuando no hay otra forma. Si estás al volante, te cuesta escribir o ver la pantalla, o simplemente tienes las manos ocupadas, grábalos sin dudar. La broma es sobre la costumbre de mandar un audio de dos minutos donde bastaría una línea, y es para quienes se rían contigo.',
-    about4: 'El vídeo se crea en este dispositivo. Con tu consentimiento, Yandex Metrica registra visitas y vídeos creados correctamente. No recibe tu texto ni tus archivos.',
+    about4: 'El vídeo se crea en tu dispositivo. Tus textos, escenarios y el vídeo terminado se quedan contigo.',
     contactLead:
       '¿Ideas o encontraste un error?',
     inappHint:
@@ -485,7 +485,7 @@ export const UI_STRINGS = {
       'C’est une blague, pas une guerre. Envoie la vidéo, histoire d’en rire ensemble — et qui sait, le prochain message arrivera peut-être par écrit.',
     about5:
       'Petite précision\u00A0: les vocaux, c’est super quand on ne peut pas faire autrement. Si tu conduis, si tu as du mal à taper ou à lire l’écran, ou si tu as tout simplement les mains prises, envoie des vocaux sans complexe. La blague porte sur l’habitude d’envoyer un vocal de deux minutes là où une ligne aurait suffi, et elle s’adresse à ceux qui en riront avec toi.',
-    about4: 'La vidéo est créée sur cet appareil. Avec ton accord, Yandex Metrica mesure les visites et les vidéos créées avec succès. Tes textes et fichiers ne lui sont pas transmis.',
+    about4: 'La vidéo est créée sur ton appareil. Tes textes, scénarios et la vidéo finale restent chez toi.',
     contactLead:
       'Des idées ou un bug\u202F?',
     inappHint:

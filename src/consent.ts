@@ -6,6 +6,7 @@ const KEY = 'ministry:analytics:v1';
 export function setupConsent(storage: { get(key: string): string | null; set(key: string, value: string): void }) {
   const panel = document.getElementById('consent')!;
   const settings = document.getElementById('consent-settings')!;
+  const about = document.getElementById('consent-about')!;
   const yes = document.getElementById('consent-yes')!;
   const no = document.getElementById('consent-no')!;
   let choice = storage.get(KEY);
@@ -78,6 +79,8 @@ export function setupConsent(storage: { get(key: string): string | null; set(key
       yes.textContent = t.yes;
       no.textContent = t.no;
       settings.textContent = t.settings;
+      about.textContent = t.about.replace('{settings}', t.settings);
+      about.hidden = false;
     },
     exported() {
       if (!frame || choice !== 'yes' || !navigator.onLine) return;
