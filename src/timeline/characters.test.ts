@@ -36,12 +36,12 @@ describe('characters and custom scripts', () => {
     expect(final(timeline)).toBe('Привет');
   });
 
-  it('t9 repeats actual taps on the same key before inserting', () => {
+  it('t9 cycles an inserted letter with another tap on the same key', () => {
     const events = gen({ mode: 't9' }).events;
     expect(events.some((event, index) => {
       const previous = events[index - 1];
-      return event.type === 'press' && event.effect.kind === 'insert'
-        && previous?.type === 'press' && previous.effect.kind === 'none'
+      return event.type === 'press' && event.effect.kind === 'replace'
+        && previous?.type === 'press' && previous.effect.kind === 'insert'
         && previous.key === event.key;
     })).toBe(true);
   });

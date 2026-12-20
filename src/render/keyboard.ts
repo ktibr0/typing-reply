@@ -1,6 +1,7 @@
 import type { VideoStrings } from '../i18n';
 import type { KeyId, KeyRect } from '../keyboard/layout';
 import type { KeyboardState } from '../keyboard/sim';
+import { keypadGroups } from '../keyboard/keypad';
 import type { TypingState } from '../timeline';
 import { KB_H, SCREEN_W, kbTop, keyRects } from './scene';
 import type { Ctx2D } from './types';
@@ -35,6 +36,7 @@ export function drawKeyboard(
   font: string,
 ): void {
   const top = kbTop(slide);
+  if (s.kb.page === 'keypad') return drawKeypad(ctx, s, t, slide, font);
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, top, SCREEN_W, KB_H);
 
@@ -78,6 +80,99 @@ export function drawKeyboard(
   if (popup && flash) drawPopup(ctx, popup, flash.inserted ?? '', font);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
+}
+
+/** A spring-loaded 3×4 pad. The display stays readable even when the thumb covers a key. */
+function drawKeypad(ctx: Ctx2D, s: TypingState, t: number, slide: number, font: string) {
+  const top = kbTop(slide);
+  const last = s.lastPress;
+  const age = last ? t - last.t : Infinity;
+  const active = age < 0.48 ? last : null;
+  const kb = active?.kb ?? s.kb;
+  const groups = keypadGroups(kb.lang);
+  ctx.save();
+  const shell = ctx.createLinearGradient(0, top, 0, top + KB_H);
+  shell.addColorStop(0, '#394f73');
+  shell.addColorStop(0.35, '#243652');
+  shell.addColorStop(1, '#101f39');
+  ctx.fillStyle = shell;
+  ctx.fillRect(0, top, SCREEN_W, KB_H);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  drawKeypadDisplay(ctx, top, kb, active, font);
+  for (const r of keyRects(kb, slide)) {
+    const down = last?.key === r.id && age < 0.105;
+    drawButton(ctx, r, groups[Number(r.id.slice(2))], down, font);
+  }
+  ctx.restore();
+}
+
+function drawSpaceMark(ctx: Ctx2D, x: number, y: number) {
+  ctx.fillRect(x - 16, y + 3, 32, 2);
+  for (const dx of [-16, 14]) ctx.fillRect(x + dx, y - 3, 2, 6);
+}
+
+function drawKeypadDisplay(ctx: Ctx2D, top: number, kb: KeyboardState, active: TypingState['lastPress'], font: string) {
+  const groups = keypadGroups(kb.lang);
+  ctx.fillStyle = '#101e32';
+  rr(ctx, 14, top + 5, 288, 33, 7);
+  ctx.fillStyle = '#c9e8bc';
+  rr(ctx, 16, top + 7, 284, 29, 6);
+  ctx.fillStyle = '#284332';
+  ctx.font = '600 16px ' + font;
+  ctx.fillText(kb.lang.toUpperCase(), 42, top + 22);
+  ctx.fillRect(67, top + 11, 1, 21);
+  const current = active?.inserted;
+  if (current === ' ') return drawSpaceMark(ctx, 183, top + 22);
+  const choices = active ? groups[Number(active.key.slice(2))] : '';
+  if (current && choices && choices.includes(current.toUpperCase())) {
+    [...choices].forEach((letter, i) => {
+      const x = 183 + (i - (choices.length - 1) / 2) * 36;
+      const selected = letter === current.toUpperCase();
+      if (selected) {
+        ctx.fillStyle = '#233b2c';
+        rr(ctx, x - 15, top + 9, 30, 25, 4);
+      }
+      ctx.fillStyle = selected ? '#e5fcd5' : '#36533c';
+      ctx.font = '600 20px ' + font;
+      ctx.fillText(kb.shift ? letter : letter.toLowerCase(), x, top + 22);
+    });
+  } else {
+    ctx.fillText(current || (kb.lang === 'ru' ? 'А б в' : 'A b c'), 183, top + 22);
+  }
+}
+
+function drawButton(ctx: Ctx2D, r: KeyRect, letters: string | undefined, down: boolean, font: string) {
+  const { x, w, h } = r;
+  const y = r.y + (down ? 3 : 0);
+  const mid = y + h / 2;
+  ctx.fillStyle = '#0a1426';
+  rr(ctx, x - 2, r.y - 1, w + 4, h + 6, 16);
+  ctx.fillStyle = '#72849b';
+  rr(ctx, x, r.y + 3, w, h, 14);
+  const face = ctx.createLinearGradient(0, y, 0, y + h);
+  face.addColorStop(0, down ? '#7ddad9' : '#ffffff');
+  face.addColorStop(0.52, down ? '#b9fff0' : '#e5ecf1');
+  face.addColorStop(1, down ? '#62d8d6' : '#b5c3d4');
+  ctx.fillStyle = face;
+  rr(ctx, x, y, w, h, 14);
+  if (r.id === 'backspace') {
+    drawBackspace(ctx, x + w / 2, mid);
+    return;
+  }
+  const digit = r.id.slice(2);
+  ctx.fillStyle = '#12233b';
+  ctx.font = '600 28px ' + font;
+  ctx.fillText(digit, x + (letters ? 22 : w / 2), mid + (digit === '*' ? 5 : 0));
+  ctx.fillStyle = '#273e56';
+  if (digit === '0') {
+    drawSpaceMark(ctx, x + 70, mid);
+  } else if (letters) {
+    ctx.font = '600 18px ' + font;
+    ctx.fillText(letters, x + 36 + (w - 42) / 2, mid + 1, w - 42);
+  }
+  if (digit === '5') rr(ctx, x + w / 2 - 7, y + h - 6, 14, 2, 1);
 }
 
 function keyLabel(id: KeyId, kb: KeyboardState, strings: VideoStrings): string {

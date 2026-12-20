@@ -3,6 +3,7 @@ import { beats } from '../timeline/gestures';
 import { gestureClip, selectedSound, type ClipId, type Clips, type Sound } from './effects';
 import { END_CARD, STAMP_TIME, type Timeline } from '../timeline';
 import { createRng } from '../timeline/prng';
+import { PAD_ORDER } from '../keyboard/keypad';
 
 export const SAMPLE_RATE = 48_000;
 export const AUDIO_CONFIG = { codec: 'mp4a.40.2', sampleRate: SAMPLE_RATE, numberOfChannels: 1, bitrate: 96_000 };
@@ -120,8 +121,10 @@ export function mixSound(timeline: Timeline, volume: number, sound: Sound = 'aut
         tone(event.t + 0.022, 962, 0.039, 0.033);
       } else play(key, event.t, effect === 'keys' ? 0.64 : 0.32, 0.94 + random() * 0.12);
       if (effect === 't9') {
-        const code = event.key.charCodeAt(event.key.length - 1);
-        tone(event.t, [697, 770, 852, 941][code % 4]!, 0.066, 0.067);
+        const position = event.kb.page === 'keypad' ? PAD_ORDER.indexOf(event.key.slice(2)) : -1;
+        const code = position < 0 ? event.key.charCodeAt(event.key.length - 1) : position;
+        const row = position < 0 ? code % 4 : Math.floor(code / 3);
+        tone(event.t, [697, 770, 852, 941][row]!, 0.066, 0.067);
         tone(event.t, [1209, 1336, 1477][code % 3]!, 0.066, 0.067);
       }
     } else if (event.type === 'send') {

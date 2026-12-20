@@ -29,8 +29,9 @@ export function stateAt(timeline: Timeline, t: number): TypingState {
     }
     if (e.type === 'press') {
       if (e.effect.kind === 'insert') graphemes.push(e.effect.text);
+      else if (e.effect.kind === 'replace') graphemes[graphemes.length - 1] = e.effect.text;
       else if (e.effect.kind === 'delete') graphemes.pop();
-      lastPress = { key: e.key, t: e.t, kb: e.kb, inserted: e.effect.kind === 'insert' ? e.effect.text : null };
+      lastPress = { key: e.key, t: e.t, kb: e.kb, inserted: 'text' in e.effect ? e.effect.text : null };
     } else if (e.type === 'send') {
       sentAt = e.t;
     }

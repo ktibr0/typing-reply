@@ -4,7 +4,9 @@ import type { Lang } from '../i18n';
  * iOS-like layouts. Pure data + geometry, no DOM:
  * used both by the timeline generator (what to press) and the renderer (where to draw).
  */
-export type Page = 'letters' | 'symbols' | 'symbols2';
+export type Page = 'letters' | 'symbols' | 'symbols2' | 'keypad';
+
+export const KEYPAD_ROWS = ['123', '456', '789', '*0#'];
 
 export type SpecialKey =
   | 'shift'
@@ -42,6 +44,8 @@ const chars = (s: string, w = 1): KeySpec[] => Array.from(s, (c) => ({ id: charK
 /** Key rows of a page (without the bottom row with the space bar). */
 function pageRows(lang: Lang, page: Page): KeySpec[][] {
   switch (page) {
+    case 'keypad':
+      return KEYPAD_ROWS.map(row => chars(row));
     case 'letters': {
       const [r1, r2, r3] = LETTER_ROWS[lang] as [string, string, string];
       return [
@@ -93,6 +97,16 @@ export interface KeyRect {
  */
 export function keyboardGeometry(lang: Lang, page: Page, width: number, height: number): KeyRect[] {
   const rows = pageRows(lang, page);
+  if (page === 'keypad') {
+    const gap = width * 0.024;
+    const pitchX = (width - gap * 2) / 3;
+    const pitchY = (height - 59) / 4;
+    const buttons = rows.flatMap((row, i) => row.map(({ id }, j) => ({
+      id, x: gap * 1.5 + j * pitchX, y: 44 + i * pitchY, w: pitchX - gap, h: pitchY - 9,
+    })));
+    buttons.push({ id: 'backspace', x: width - 77, y: 6, w: 62, h: 30 });
+    return buttons;
+  }
   const baseUnits = Math.max(...rows.map((r) => r.reduce((s, k) => s + (k.w === 1 ? 1 : 0), 0)), 10);
   const padX = width * 0.01;
   const innerW = width - padX * 2;

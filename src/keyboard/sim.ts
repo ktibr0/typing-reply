@@ -13,7 +13,7 @@ export interface KeyboardState {
 const isUpper = (c: string) => c !== c.toLocaleLowerCase();
 
 /** What a press does to the text. */
-export type Effect = { kind: 'insert'; text: string } | { kind: 'delete' } | { kind: 'none' };
+export type Effect = { kind: 'insert' | 'replace'; text: string } | { kind: 'delete' } | { kind: 'none' };
 
 /** One physical press: which key, on which keyboard page, and how the text changed. */
 export interface Press {

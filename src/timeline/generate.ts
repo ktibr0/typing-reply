@@ -1,6 +1,7 @@
 import { sceneSeconds, terminal, type Scene, type SceneStep } from './scenes';
 import { planGestures, fitAction } from './gestures';
-import { charKey, letterRows, pageChars } from '../keyboard/layout';
+import { charKey, KEYPAD_ROWS, letterRows, pageChars } from '../keyboard/layout';
+import { keypadGroups, KeypadSim } from '../keyboard/keypad';
 import { KeyboardSim, type Press } from '../keyboard/sim';
 import { splitGraphemes } from './graphemes';
 import { presetScript, stagesScript, stylePreset, type ScriptPresetId, type Step } from './presets';
@@ -142,7 +143,8 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
   const scenes: Scene[] = [];
   const stepText = (value: string) => opts.steps || staged ? splitGraphemes(value.replace(/[\r\n\t]/g, ' ')) : clean(value);
   const scriptText = (script ?? []).flatMap((st) => (st.do === 'type' ? stepText(st.text) : []));
-  const sim = new KeyboardSim(KeyboardSim.langsFor(script ? scriptText : graphemes, lang));
+  const sim = mode === 't9' ? new KeypadSim(lang)
+    : new KeyboardSim(KeyboardSim.langsFor(script ? scriptText : graphemes, lang));
 
   let t = LEAD_IN;
   const breaks: Break[] = [];
@@ -160,10 +162,17 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
   };
 
   const emit = (p: Press, quick = false) => {
+    if (p.kb.page === 'keypad' && p.effect.kind === 'insert') {
+      const prev = events.at(-1);
+      if (prev?.type === 'press' && prev.key === p.key) {
+        // Let the phone commit the last letter before starting another on that key.
+        t = Math.max(t, prev.t + 0.69);
+      }
+    }
     events.push({ t, type: 'press', ...p });
     if (quick) {
-      t += range(rng, 0.08, 0.14); // double tap on ⇧
-    } else if (p.effect.kind === 'insert') {
+      t += p.kb.page === 'keypad' ? range(rng, 0.17, 0.21) : range(rng, 0.08, 0.14);
+    } else if (p.effect.kind === 'insert' || p.effect.kind === 'replace') {
       t += range(rng, ...profile.key);
       if (WORD_BREAK.test(p.effect.text)) t += range(rng, ...profile.word);
     } else if (p.effect.kind === 'delete') {
@@ -177,13 +186,8 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
   const emitAll = (presses: Press[]) => {
     presses.forEach((p, i) => {
       if (p.key.startsWith('c:') && (firstMiss || rng() < profile.hover)) searchFor(p);
-      if (mode === 't9' && p.key.startsWith('c:')) {
-        const taps = 1 + (p.key.charCodeAt(2) % 3);
-        for (let tap = 0; tap < taps; tap++) {
-          emit({ ...p, effect: { kind: 'none' } }, true);
-        }
-      }
-      emit(p, p.key === 'shift' && presses[i + 1]?.key === 'shift');
+      const next = presses[i + 1];
+      emit(p, next?.effect.kind === 'replace' || (p.key === 'shift' && next?.key === 'shift'));
     });
   };
 
@@ -243,8 +247,11 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
       if (kind === 'wet') {
         // A bead of water crosses adjacent keys. It has its own path, independent of the hands.
         t += 1.15;
-        const row = letterRows(sim.state.lang)[1]!;
-        for (const key of row.slice(2, 7)) {
+        // Water touches each button just once, so it only enters the first letter.
+        const trail = mode === 't9'
+          ? [2, 5, 4, 7, 8].map(n => keypadGroups(sim.state.lang)[n]![0]!.toLowerCase())
+          : letterRows(sim.state.lang)[1]!.slice(2, 7);
+        for (const key of trail) {
           for (const press of sim.type(key)) {
             events.push({ t, type: 'press', ...press, drop: true });
             t += 0.34;
@@ -294,8 +301,9 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
           // One thumb drifts from key to key on its half of the keyboard, never quite pressing,
           // and now and then the other thumb takes over.
           const end = t + st.s;
+          const rows = mode === 't9' ? KEYPAD_ROWS.map(row => [...row]) : letterRows(sim.state.lang);
           const halves = [0, 1].map((h) =>
-            letterRows(sim.state.lang).flatMap((row) => row.filter((_, i) => (i < row.length / 2 ? 0 : 1) === h)),
+            rows.flatMap((row) => row.filter((_, i) => (i < row.length / 2 ? 0 : 1) === h)),
           );
           let side = rng() < 0.5 ? 0 : 1;
           while (t < end) {
