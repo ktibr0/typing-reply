@@ -35,7 +35,7 @@ describe('generateTimeline', () => {
   });
 
   it('events are sorted by time', () => {
-    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks', 'drafts'] as Mode[]) {
+    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks', 'drafts', 'party'] as Mode[]) {
       const tl = gen({ text: 'ну что, как дела? Всё ок 👍', mode, seed: 7, lang: 'ru' });
       for (let i = 1; i < tl.events.length; i++) {
         expect(tl.events[i]!.t).toBeGreaterThanOrEqual(tl.events[i - 1]!.t);
@@ -45,7 +45,7 @@ describe('generateTimeline', () => {
 
   it('always ends with exactly the input text — in every mode and for any seed', () => {
     const text = 'Привет! Call me at 5:30, ок? Ёлки 😅';
-    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks', 'drafts'] as Mode[]) {
+    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks', 'drafts', 'party'] as Mode[]) {
       for (let seed = 0; seed < 50; seed++) {
         expect(finalText({ text, mode, seed, lang: 'ru' })).toBe(clip(text, mode));
       }

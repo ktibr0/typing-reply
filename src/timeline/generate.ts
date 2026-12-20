@@ -1,3 +1,5 @@
+import { sceneSeconds, terminal, type Scene, type SceneStep } from './scenes';
+import { planGestures, fitAction } from './gestures';
 import { charKey, letterRows, pageChars } from '../keyboard/layout';
 import { KeyboardSim, type Press } from '../keyboard/sim';
 import { splitGraphemes } from './graphemes';
@@ -13,7 +15,7 @@ export const LEAD_IN = 0.8;
  * plus the end card (END_CARD) with the site link.
  */
 export const TAIL = 2.6;
-/** Duration of the “Make your own → pleasejusttext.me” end card, s (part of TAIL). */
+/** Duration of the ministry end card, s (part of TAIL). */
 export const END_CARD = 1.2;
 export const DEFAULT_MAX_DURATION = 60;
 
@@ -35,8 +37,18 @@ interface Profile {
 }
 
 const PROFILES: Record<Mode, Profile> = {
+  cat: { key: [0.09, 0.3], word: [0.3, 0.9], switch: [0.2, 0.4], typo: 0.17, hover: 0.14, eraseAll: 0 },
+  dad: { key: [0.23, 0.45], word: [0.2, 0.5], switch: [0.3, 0.6], typo: 0.08, hover: 0.1, eraseAll: 0 },
+  secretary: { key: [0.035, 0.075], word: [0.015, 0.06], switch: [0.055, 0.1], typo: 0, hover: 0, eraseAll: 0 },
+  boss: { key: [0.25, 0.47], word: [0.4, 0.73], switch: [0.4, 0.57], typo: 0, hover: 0, eraseAll: 0 },
+  programmer: { key: [0.055, 0.12], word: [0.05, 0.12], switch: [0.09, 0.15], typo: 0, hover: 0, eraseAll: 0 },
+  mittens: { key: [0.27, 0.54], word: [0.28, 0.7], switch: [0.3, 0.5], typo: 0.16, hover: 0.22, eraseAll: 0 },
+  worker: { key: [0.14, 0.35], word: [0.15, 0.4], switch: [0.15, 0.3], typo: 0.1, hover: 0.05, eraseAll: 0 },
+  t9: { key: [0.22, 0.35], word: [0.13, 0.4], switch: [0.13, 0.25], typo: 0, hover: 0, eraseAll: 0 },
+  duel: { key: [0.1, 0.18], word: [0.08, 0.2], switch: [0.13, 0.24], typo: 0, hover: 0, eraseAll: 0 },
   normal: { key: [0.09, 0.2], word: [0.05, 0.3], switch: [0.1, 0.25], typo: 0, hover: 0, eraseAll: 0 },
-  grandpa: { key: [0.5, 1.1], word: [0.6, 1.6], switch: [0.6, 1.4], typo: 0, hover: 0.6, eraseAll: 0 },
+  grandpa: { key: [0.45, 1], word: [0.6, 1.45], switch: [0.6, 1.4], typo: 0, hover: 0.55, eraseAll: 0 },
+  party: { key: [0.22, 0.48], word: [0.4, 0.85], switch: [0.3, 0.55], typo: 0.20, hover: 0.34, eraseAll: 0 },
   typos: { key: [0.07, 0.15], word: [0.03, 0.2], switch: [0.08, 0.18], typo: 0.12, hover: 0, eraseAll: 0.3 },
   // Long nails: a bit slower and careful, but now and then a nail catches the neighbouring key.
   manicure: { key: [0.12, 0.26], word: [0.08, 0.35], switch: [0.14, 0.3], typo: 0.05, hover: 0, eraseAll: 0 },
@@ -68,12 +80,49 @@ function planBreaks(graphemes: string[]): number[] {
 
 const WORD_BREAK = /[\s.,!?;:—-]/;
 
+// Keep time for the send animation and the end card even for a one-second voice note.
+export const SHORTEST_REPLY = 4;
+export function requestedDuration({ sanction, voiceSeconds }: Pick<TimelineOptions, 'sanction' | 'voiceSeconds'>) {
+  if (sanction === 'mercy') return 15;
+  if (!voiceSeconds || !sanction || sanction === 'natural' || sanction === 'ok') return undefined;
+  return voiceSeconds * { match: 1, repeat: 1.5, severe: 2 }[sanction];
+}
+
+const APPROVED = { ru: 'Согласовано', en: 'Approved', es: 'Aprobado', fr: 'Approuvé' };
+
+function characterScript(mode: Mode, lang: TimelineOptions['lang'], text: string): Step[] | null {
+  if (mode === 'programmer' || mode === 'duel') {
+    const wrong = mode === 'programmer' ? (lang === 'ru' ? 'ghbdtn' : 'руддщ')
+      : { ru: 'Нет!', en: 'No!', es: '¡No!', fr: 'Non !' }[lang];
+    if (mode === 'duel' && text) {
+      // The eraser gets one more letter. The writer immediately puts it back.
+      const letters = splitGraphemes(text);
+      let cut = Math.ceil(letters.length / 2);
+      while (cut < letters.length && letters[cut - 1] === ' ') cut++;
+      return [
+        { do: 'type', text: wrong }, { do: 'think', s: [0.24, 0.36] }, { do: 'eraseAll' },
+        { do: 'type', text: letters.slice(0, cut).join('') },
+        { do: 'erase', text: letters[cut - 1]! }, { do: 'think', s: [0.23, 0.33] },
+        { do: 'type', text: letters.slice(cut - 1).join('') }, { do: 'send' },
+      ];
+    }
+    return [
+      { do: 'type', text: wrong }, { do: 'think', s: [0.45, 0.85] }, { do: 'eraseAll' },
+      { do: 'type', text }, { do: 'send' },
+    ];
+  }
+  return null;
+}
+
 export function generateTimeline(opts: TimelineOptions): Timeline {
   const { seed, lang, maxDuration = DEFAULT_MAX_DURATION } = opts;
+  if (opts.sanction === 'ok') {
+    return generateTimeline({ ...opts, text: lang === 'ru' ? 'Ок' : 'OK', mode: 'normal', preset: undefined, sanction: 'natural' });
+  }
   // A style preset is just a fixed text in a given mode (with a tweaked typo rate).
   const style = opts.preset && stylePreset(opts.preset);
   const mode = style ? style.mode : opts.mode;
-  const text = style ? style.text[lang] : opts.text;
+  const text = style ? style.text[lang] : opts.text || (mode === 'boss' ? APPROVED[lang] : '');
   const rng = createRng(seed);
   const profile = style?.typo !== undefined ? { ...PROFILES[mode], typo: style.typo } : PROFILES[mode];
   const events: TimelineEvent[] = [];
@@ -84,17 +133,21 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
    * Scripted replies (rng only in these cases: other modes stay as they were): a ready-made preset,
    * or “second thoughts” — drafts typed and erased before the user’s own reply.
    */
-  const script: Step[] | null = opts.preset && !style
+  const script = opts.steps ?? (opts.preset && !style
     ? presetScript(opts.preset as ScriptPresetId, lang, pick)
     : mode === 'drafts'
       ? stagesScript(lang, pick, graphemes.join(''))
-      : null;
-  const scriptText = (script ?? []).flatMap((st) => (st.do === 'type' ? clean(st.text) : []));
-  const sim = new KeyboardSim(KeyboardSim.langsFor([...scriptText, ...graphemes], lang));
+      : characterScript(mode, lang, graphemes.join('')));
+  const staged = script?.some(st => st.do === 'scene');
+  const scenes: Scene[] = [];
+  const stepText = (value: string) => opts.steps || staged ? splitGraphemes(value.replace(/[\r\n\t]/g, ' ')) : clean(value);
+  const scriptText = (script ?? []).flatMap((st) => (st.do === 'type' ? stepText(st.text) : []));
+  const sim = new KeyboardSim(KeyboardSim.langsFor(script ? scriptText : graphemes, lang));
 
   let t = LEAD_IN;
   const breaks: Break[] = [];
-  const breakAt = mode === 'breaks' ? planBreaks(graphemes) : [];
+  const breakAt = mode === 'breaks' && !staged ? planBreaks(script ? scriptText : graphemes) : [];
+  let typed = 0;
   /** Alternates coffee and smoke, starting with a random one (rng only in this mode: other modes stay as they were). */
   let nextKind: Break['kind'] = breakAt.length && rng() < 0.5 ? 'coffee' : 'smoke';
   const takeBreak = () => {
@@ -120,14 +173,21 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
     }
   };
 
+  let firstMiss = !script && ['party', 'cat', 'mittens'].includes(mode);
   const emitAll = (presses: Press[]) => {
     presses.forEach((p, i) => {
-      if (p.key.startsWith('c:') && rng() < profile.hover) searchFor(p);
+      if (p.key.startsWith('c:') && (firstMiss || rng() < profile.hover)) searchFor(p);
+      if (mode === 't9' && p.key.startsWith('c:')) {
+        const taps = 1 + (p.key.charCodeAt(2) % 3);
+        for (let tap = 0; tap < taps; tap++) {
+          emit({ ...p, effect: { kind: 'none' } }, true);
+        }
+      }
       emit(p, p.key === 'shift' && presses[i + 1]?.key === 'shift');
     });
   };
 
-  /** Grandpa hovers over random keys before finding the right one. */
+  /** Hover over random keys before finding the right one. */
   const searchFor = (p: Press) => {
     const candidates = [...pageChars(p.kb.lang, p.kb.page)];
     const n = 1 + Math.floor(rng() * 2);
@@ -144,11 +204,12 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
     while (i < graphemes.length) {
       const presses = sim.type(graphemes[i]!, graphemes[i + 1]);
       const last = presses[presses.length - 1]!;
-      const typo = i > noTyposUntil && rng() < profile.typo && makeTypo(last, pick);
+      const typo = i > noTyposUntil && (firstMiss || rng() < profile.typo) && makeTypo(last, pick);
       emitAll(presses);
+      if (typo) firstMiss = false;
       if (!typo) {
         i++;
-        if (breakAt.includes(i) && breaks.length < breakAt.length) takeBreak();
+        if (breakAt.includes(typed + i) && breaks.length < breakAt.length) takeBreak();
         continue;
       }
       // Type 0–3 more graphemes, notice, erase, retype without typos.
@@ -177,17 +238,44 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
   if (script) {
     /** Graphemes currently in the field. */
     let shown = 0;
+    const perform = (kind: SceneStep['kind']) => {
+      const t0 = t;
+      if (kind === 'wet') {
+        // A bead of water crosses adjacent keys. It has its own path, independent of the hands.
+        t += 1.15;
+        const row = letterRows(sim.state.lang)[1]!;
+        for (const key of row.slice(2, 7)) {
+          for (const press of sim.type(key)) {
+            events.push({ t, type: 'press', ...press, drop: true });
+            t += 0.34;
+          }
+          shown++;
+        }
+        t += 0.45;
+        scenes.push({ kind: 'drop', t0, t1: t }, { kind: 'wipe', t0: t, t1: t + 2.45 });
+        t += 2.45;
+        holdBackspace(shown);
+        shown = 0;
+      } else {
+        t += sceneSeconds[kind];
+        scenes.push({ kind, t0, t1: t });
+      }
+    };
     for (const st of script) {
       switch (st.do) {
+        case 'scene':
+          perform(st.kind);
+          break;
         case 'type': {
-          const g = clean(st.text);
-          typeText(false, g);
+          const g = stepText(st.text);
+          typeText(!!opts.steps && profile.typo > 0, g);
+          typed += g.length;
           shown += g.length;
           break;
         }
         case 'erase': {
           // Deliberately, one key at a time.
-          const n = Math.min(clean(st.text).length, shown);
+          const n = Math.min(stepText(st.text).length, shown);
           for (let i = 0; i < n; i++) {
             events.push({ t, type: 'press', ...sim.backspace() });
             t += range(rng, 0.12, 0.22);
@@ -213,7 +301,7 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
           while (t < end) {
             if (rng() < 0.2) side = 1 - side;
             events.push({ t, type: 'hover', key: charKey(pick(halves[side]!)), kb: { ...sim.state } });
-            t += range(rng, 0.5, 0.9);
+            t = Math.min(end, t + range(rng, 0.5, 0.9));
           }
           break;
         }
@@ -223,6 +311,15 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
       }
     }
   } else {
+    if (mode === 'dad' && graphemes.length) {
+      // One very broad finger catches a whole cluster before the correction.
+      const cluster = lang === 'ru' ? 'ыва' : 'sdf';
+      for (const letter of cluster) {
+        for (const press of sim.type(letter)) emit(press, true);
+      }
+      t += 0.65;
+      holdBackspace(3);
+    }
     typeText(profile.typo > 0, graphemes);
 
     if (graphemes.length >= 8 && rng() < profile.eraseAll) {
@@ -236,22 +333,24 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
     send();
   }
 
-  // Fit the length: no shorter than the voice message, no longer than the cap. The tail is not stretched.
+  // Only rescale the action. The incoming bubble and the time to read the reply stay intact.
   const voiceSeconds = opts.voiceSeconds ?? Math.round(range(rng, 20, 95));
-  const minDuration = Math.min(opts.voiceSeconds ?? 0, maxDuration);
-  let duration = t + TAIL;
-  const target = duration < minDuration ? minDuration : duration > maxDuration ? maxDuration : duration;
-  if (target !== duration) {
-    const factor = (target - TAIL) / t;
-    for (const e of events) e.t *= factor;
-    for (const b of breaks) {
-      b.t0 *= factor;
-      b.t1 *= factor;
-    }
-    duration = target;
+  const stamp = opts.stamp ?? true;
+  const tail = stamp ? TAIL : TAIL - END_CARD;
+  const plan = planGestures(staged ? 'normal' : mode, events, !opts.steps && !opts.preset);
+  const duration = t + plan.extra + tail;
+  const requested = requestedDuration(opts);
+  const natural = Math.max(duration, opts.sanction ? 0 : (opts.voiceSeconds ?? 0));
+  const target = Math.min(maxDuration, requested === undefined ? natural : Math.max(SHORTEST_REPLY, requested));
+  const gestures = fitAction(plan, events, breaks, t, target - tail);
+  // Scenes occupy script time, unlike the extra pauses inserted by character gestures.
+  const scale = (target - tail) / t;
+  for (const scene of scenes) {
+    scene.t0 *= scale;
+    scene.t1 = terminal(scene.kind) ? target - (stamp ? END_CARD : 0) : scene.t1 * scale;
+    if (scene.kind === 'wipe') gestures.push({ ...scene, kind: 'wipe' });
   }
-
-  return { events, duration, mode, breaks, lang, voiceSeconds };
+  return { seed, stamp, events, gestures, scenes, duration: target, mode, breaks, lang, voiceSeconds };
 }
 
 /** Replaces the last press with a neighbouring key. Returns true on success. */

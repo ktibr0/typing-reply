@@ -27,7 +27,7 @@ export interface VideoStrings {
   lettersKey: string;
   spaceKey: string;
   returnKey: string;
-  /** End card caption above the site address. */
+  /** Stamp on the ministry end card. */
   cta: string;
 }
 
@@ -38,7 +38,7 @@ export const VIDEO_STRINGS: Record<Lang, VideoStrings> = {
     lettersKey: 'ABC',
     spaceKey: 'space',
     returnKey: 'return',
-    cta: 'Make your own',
+    cta: 'SEND A TEXT',
   },
   ru: {
     placeholder: 'Сообщение',
@@ -46,7 +46,7 @@ export const VIDEO_STRINGS: Record<Lang, VideoStrings> = {
     lettersKey: 'АБВ',
     spaceKey: 'Пробел',
     returnKey: 'Ввод',
-    cta: 'Сделай такой же ответ',
+    cta: 'ПИШИТЕ ТЕКСТОМ',
   },
   es: {
     placeholder: 'Mensaje',
@@ -54,7 +54,7 @@ export const VIDEO_STRINGS: Record<Lang, VideoStrings> = {
     lettersKey: 'ABC',
     spaceKey: 'espacio',
     returnKey: 'intro',
-    cta: 'Haz el tuyo',
+    cta: 'POR ESCRITO',
   },
   fr: {
     placeholder: 'Message',
@@ -62,7 +62,7 @@ export const VIDEO_STRINGS: Record<Lang, VideoStrings> = {
     lettersKey: 'ABC',
     spaceKey: 'espace',
     returnKey: 'retour',
-    cta: 'Fais le tien',
+    cta: 'PAR ÉCRIT',
   },
 };
 

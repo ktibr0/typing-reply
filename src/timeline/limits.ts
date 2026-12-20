@@ -6,6 +6,9 @@ import type { Mode } from './types';
  * breaks ≈ 25 s of typing for 120 chars plus up to three ~5–6 s breaks;
  * drafts ≈ 25–30 s of typing and erasing two drafts, leaving room for a short reply.
  */
-export const MAX_CHARS: Record<Mode, number> = { normal: 150, typos: 150, grandpa: 30, manicure: 150, breaks: 120, drafts: 60 };
+export const MAX_CHARS: Record<Mode, number> = {
+  normal: 150, typos: 150, grandpa: 30, manicure: 150, breaks: 120, drafts: 60, party: 40,
+  cat: 70, dad: 85, secretary: 150, boss: 100, programmer: 150, mittens: 50, worker: 100, t9: 65, duel: 120,
+};
 /** Absolute maximum (the most generous mode) — the most that can be typed into the field at all. */
 export const MAX_CHARS_ANY = Math.max(...Object.values(MAX_CHARS));

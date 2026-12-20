@@ -1,4 +1,5 @@
 import {
+  AudioBufferSource,
   BufferTarget,
   CanvasSource,
   Mp4OutputFormat,
@@ -9,12 +10,17 @@ import {
 import { renderFrame, type RenderOptions } from '../render/renderFrame';
 import type { Timeline } from '../timeline';
 import { UnsupportedError } from './errors';
+import { AUDIO_CONFIG, SAMPLE_RATE } from './sound';
+import { soundtrack } from './recordings';
+import type { Sound } from './effects';
 
 export { UnsupportedError };
 
 
 export interface EncodeOptions extends RenderOptions {
   fps: number;
+  volume: number;
+  effect: Sound;
   onProgress?: (fraction: number) => void;
   /** Cancels rendering (the Cancel button): releases the encoder and throws AbortError. */
   signal?: AbortSignal;
@@ -44,22 +50,35 @@ export async function encodeMp4(timeline: Timeline, opts: EncodeOptions): Promis
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
   const source = new CanvasSource(canvas, { codec: 'avc', bitrate: QUALITY_MEDIUM, keyFrameInterval: 2 });
   output.addVideoTrack(source, { frameRate: fps });
+  const sound = opts.volume > 0 ? new AudioBufferSource({ codec: 'aac', bitrate: AUDIO_CONFIG.bitrate }) : null;
+  if (sound) output.addAudioTrack(sound);
   await output.start();
 
-  const frameCount = Math.ceil(timeline.duration * fps);
-  const dt = 1 / fps;
-  for (let i = 0; i < frameCount; i++) {
-    if (signal?.aborted) {
-      await output.cancel();
-      throw new DOMException('Render cancelled', 'AbortError');
+  try {
+    const samples = sound && await soundtrack(timeline, opts.volume, opts.effect, signal);
+    const frameCount = Math.ceil(timeline.duration * fps);
+    const dt = 1 / fps;
+    for (let i = 0; i < frameCount; i++) {
+      signal?.throwIfAborted();
+      // Interleave the tracks rather than queueing up to a minute of AAC before video starts.
+      if (sound && samples && i % fps === 0) {
+        const start = (i / fps) * SAMPLE_RATE;
+        const chunk = samples.subarray(start, start + SAMPLE_RATE);
+        const buffer = new AudioBuffer({ numberOfChannels: 1, length: chunk.length, sampleRate: SAMPLE_RATE });
+        buffer.copyToChannel(chunk, 0);
+        await sound.add(buffer);
+      }
+      const t = i * dt;
+      renderFrame(ctx, timeline, t, opts);
+      await source.add(t, dt);
+      onProgress?.((i + 1) / frameCount);
     }
-    const t = i * dt;
-    renderFrame(ctx, timeline, t, opts);
-    await source.add(t, dt); // awaiting respects encoder backpressure
-    onProgress?.((i + 1) / frameCount);
+    await output.finalize();
+  } catch (error) {
+    if (output.state === 'started') await output.cancel();
+    throw error;
   }
 
-  await output.finalize();
   const buffer = output.target.buffer;
   if (!buffer) throw new Error('Encoding produced an empty result');
   return new Blob([buffer], { type: 'video/mp4' });

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "Кот и ремонт",
+  "steps": [
+    {
+      "do": "type",
+      "text": "Мяу"
+    },
+    {
+      "do": "think",
+      "s": 1
+    },
+    {
+      "do": "eraseAll"
+    },
+    {
+      "do": "type",
+      "text": "Я тут полочку вешаю"
+    },
+    {
+      "do": "send"
+    }
+  ],
+  "mode": "cat",
+  "lang": "ru",
+  "seed": 547357443,
+  "effect": "drill",
+  "sound": true,
+  "stamp": false,
+  "volume": 65,
+  "voiceSeconds": 9,
+  "sanction": "match"
+}

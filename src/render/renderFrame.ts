@@ -1,5 +1,8 @@
+import { reportOpen } from './analysis';
+import { drawCable, drawScene } from './scenes';
+import { blackout, charged, reboot, sceneAt } from '../timeline/scenes';
 import { VIDEO_STRINGS } from '../i18n';
-import { END_CARD, stateAt, type Timeline } from '../timeline';
+import { END_CARD, STAMP_TIME, stateAt, type Timeline } from '../timeline';
 import { drawExhale } from './breaks';
 import { drawHands } from './hands';
 import { drawKeyboard, rr } from './keyboard';
@@ -17,6 +20,7 @@ export interface RenderOptions {
   height: number;
   watermark: string;
   fontFamily?: string;
+  illustration?: CanvasImageSource;
 }
 
 export const DEFAULT_FONT = 'Inter, system-ui, -apple-system, Roboto, "Apple Color Emoji", "Noto Color Emoji", sans-serif';
@@ -38,6 +42,7 @@ const C = {
 const MSG_FONT = 17;
 const LINE_H = 22;
 const MAX_FIELD_LINES = 6;
+const VOICE_HEIGHT = 44;
 const BUBBLE_MAX_W = SCREEN_W * 0.75;
 const BUBBLE_PAD_X = 12;
 const BUBBLE_PAD_Y = 7;
@@ -46,12 +51,26 @@ export function renderFrame(ctx: Ctx2D, tl: Timeline, t: number, opts: RenderOpt
   const { width: W, height: H } = opts;
   const font = opts.fontFamily ?? DEFAULT_FONT;
   const strings = VIDEO_STRINGS[tl.lang];
+  if (tl.stamp && t >= tl.duration - END_CARD && opts.watermark) {
+    drawEndCard(ctx, opts, tl.seed, t - tl.duration + END_CARD, strings.cta, font);
+    return;
+  }
+  const frame = sceneAt(tl.scenes, t);
+  if (frame?.kind === 'battery' && frame.u >= blackout) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#030407';
+    ctx.fillRect(0, 0, W, H);
+    return;
+  }
   const s = stateAt(tl, t);
+  const report = frame?.kind === 'compress' ? reportOpen(frame.u) : 0;
 
   // Close-up: the screen spans almost the full frame width, phone bottom near the frame edge.
   const S = (W * 0.86) / SCREEN_W;
   const ox = (W - SCREEN_W * S) / 2;
-  const oy = H * 0.955 - SCREEN_H * S;
+  // Reframe slightly so the viewer sees the charger enter the socket.
+  const lift = frame?.kind === 'charge' ? Math.min(frame.u / charged, (1 - frame.u) / 0.09, 1) : 0;
+  const oy = H * 0.955 - (SCREEN_H + lift * lift * (3 - 2 * lift) * 28) * S;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = C.table;
@@ -72,7 +91,7 @@ export function renderFrame(ctx: Ctx2D, tl: Timeline, t: number, opts: RenderOpt
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 
   // After sending, the keyboard slides down
-  const slide = s.sentAt === null ? 0 : easeOut(clamp01((t - s.sentAt - 0.25) / 0.35));
+  const slide = s.sentAt === null ? report : easeOut(clamp01((t - s.sentAt - 0.25) / 0.35));
   ctx.font = `${MSG_FONT}px ${font}`;
 
   // Input field (grows upwards, shows the last lines)
@@ -81,7 +100,7 @@ export function renderFrame(ctx: Ctx2D, tl: Timeline, t: number, opts: RenderOpt
   const allLines = typing.length ? wrap(ctx, typing, fieldTextW) : [];
   const lines = allLines.slice(-MAX_FIELD_LINES);
   const fieldH = Math.max(FIELD_MIN_H, lines.length * LINE_H + 14);
-  const fBottom = fieldBottom(slide);
+  const fBottom = report ? fieldBottom() + report * (SCREEN_H - 10 - fieldBottom()) : fieldBottom(slide);
   const fTop = fBottom - fieldH;
   ctx.fillStyle = C.fieldBorder;
   rr(ctx, FIELD_X - 1, fTop - 1, FIELD_W + 2, fieldH + 2, 19);
@@ -111,7 +130,7 @@ export function renderFrame(ctx: Ctx2D, tl: Timeline, t: number, opts: RenderOpt
 
   // Send button
   if (typing.length) {
-    const sc = sendCenter(slide);
+    const sc = report ? { x: sendCenter().x, y: fBottom - FIELD_MIN_H / 2 } : sendCenter(slide);
     ctx.fillStyle = C.outBubble;
     ctx.beginPath();
     ctx.arc(sc.x, sc.y, SEND_R, 0, Math.PI * 2);
@@ -142,72 +161,79 @@ export function renderFrame(ctx: Ctx2D, tl: Timeline, t: number, opts: RenderOpt
     bl.forEach((l, i) => ctx.fillText(l, bx + BUBBLE_PAD_X, y + BUBBLE_PAD_Y + LINE_H * i + LINE_H / 2));
     y -= 10;
   }
+  if (report) y = (fieldBottom() - fieldH - 12) * (1 - report) + 464 * report;
   drawVoiceBubble(ctx, y, tl.voiceSeconds, font);
 
   // Keyboard
   if (slide < 1) drawKeyboard(ctx, s, t, slide, strings, font);
 
+  if (report) {
+    ctx.beginPath();
+    ctx.rect(0, 0, SCREEN_W, fTop - 3);
+    ctx.clip();
+  }
+  if (frame) drawScene(ctx, tl, frame, t, font, y);
   ctx.restore(); // drop the screen clip
 
-  drawHands(ctx, tl, t, S);
+  if (frame?.kind === 'charge') drawCable(ctx, frame.u);
+  const restarting = frame?.kind === 'update' && frame.u >= reboot;
+  if (!restarting) drawHands(ctx, tl, t, S, y, frame);
   drawExhale(ctx, tl, t, (H - oy) / S);
   ctx.restore();
 
-  // Watermark (none in the small on-page previews)
-  if (opts.watermark) {
-    const wmSize = Math.round(W * 0.03);
+  // Use only the blank margin above the conversation. Longer drafts can consume it entirely.
+  const chatTop = oy + (y - VOICE_HEIGHT) * S;
+  const wmSize = Math.round(W * 0.025);
+  if (!restarting && !report && tl.stamp && opts.watermark && chatTop >= wmSize * 1.8) {
+    ctx.save();
     ctx.font = `600 ${wmSize}px ${font}`;
     ctx.textBaseline = 'middle';
-    const wmW = ctx.measureText(opts.watermark).width;
-    const pad = wmSize * 0.6;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    rr(ctx, W * 0.025, W * 0.025, wmW + pad * 2, wmSize * 1.8, wmSize * 0.9);
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.fillText(opts.watermark, W * 0.025 + pad, W * 0.025 + wmSize * 0.9);
-    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#76767d';
+    ctx.fillText(opts.watermark, ox + FIELD_X * S, wmSize, (SCREEN_W - FIELD_X * 2) * S);
+    ctx.restore();
   }
-
-  drawEndCard(ctx, tl, t, opts, strings.cta, font);
 }
 
-/** End card: the frame dims, with a call to action and the site address in the centre. */
-function drawEndCard(ctx: Ctx2D, tl: Timeline, t: number, opts: RenderOptions, cta: string, font: string): void {
-  const start = tl.duration - END_CARD;
-  if (t < start) return;
-  const a = easeOut(clamp01((t - start) / 0.25));
-  const { width: W, height: H } = opts;
-
-  ctx.fillStyle = `rgba(0,0,0,${0.62 * a})`;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.globalAlpha = a;
+/** The printed heading is fixed, then the red seal lands on the paper. */
+function drawEndCard(ctx: Ctx2D, opts: RenderOptions, seed: number, elapsed: number, stamp: string, font: string) {
+  ctx.save();
+  ctx.setTransform(opts.width / 720, 0, 0, opts.height / 720, 0, 0);
+  ctx.fillStyle = '#f5f0e5';
+  ctx.fillRect(0, 0, 720, 720);
+  ctx.fillStyle = ctx.strokeStyle = '#172a3e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(27, 27, 666, 666);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(33, 33, 654, 654);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const lift = (1 - a) * H * 0.02; // slight rise as it appears
-
-  const ctaSize = Math.round(W * 0.042);
-  ctx.font = `600 ${ctaSize}px ${font}`;
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.fillText(cta, W / 2, H * 0.43 + lift);
-
-  const urlSize = Math.round(W * 0.058);
-  ctx.font = `600 ${urlSize}px ${font}`;
-  const pillW = ctx.measureText(opts.watermark).width + urlSize * 1.3;
-  const pillH = urlSize * 1.9;
-  ctx.fillStyle = C.outBubble;
-  rr(ctx, W / 2 - pillW / 2, H * 0.53 - pillH / 2 + lift, pillW, pillH, pillH / 2);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(opts.watermark, W / 2, H * 0.53 + lift + 1);
-
-  ctx.globalAlpha = 1;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
+  ctx.font = 'bold 43px Georgia, serif';
+  ctx.fillText(opts.watermark, 360, 119, 608);
+  ctx.font = `600 22px ${font}`;
+  ctx.fillText('№ ' + String(seed >>> 0).padStart(6, '0'), 360, 182);
+  if (opts.illustration) {
+    ctx.drawImage(opts.illustration, 60, 238, 600, 200);
+  }
+  const press = clamp01(1 + (elapsed - STAMP_TIME) / 0.15);
+  ctx.globalAlpha = press;
+  ctx.translate(360, 556);
+  ctx.rotate(-0.09);
+  const scale = 1 + 0.35 * (1 - press);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = ctx.fillStyle = '#af3623';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-227, -50, 454, 100);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-219, -42, 438, 84);
+  ctx.font = `600 42px ${font}`;
+  ctx.fillText(stamp, 0, 0, 410);
+  ctx.restore();
 }
 
 /** The other person's voice message — what we are replying to. `bottom` is the bubble's bottom edge. */
 function drawVoiceBubble(ctx: Ctx2D, bottom: number, seconds: number, font: string): void {
   const w = 230;
-  const h = 44;
+  const h = VOICE_HEIGHT;
   const x = 10;
   const y = bottom - h;
   ctx.fillStyle = C.inBubble;

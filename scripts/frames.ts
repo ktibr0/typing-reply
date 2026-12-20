@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { renderFrame } from '../src/render/renderFrame';
 import { generateTimeline, isPresetId, type Mode } from '../src/timeline';
-import type { Lang } from '../src/i18n';
+import { UI_STRINGS, type Lang } from '../src/i18n';
 
 const require = createRequire(import.meta.url);
 for (const f of ['latin-400', 'latin-600', 'cyrillic-400', 'cyrillic-600']) {
@@ -31,7 +31,7 @@ mkdirSync('out/frames', { recursive: true });
 
 for (const raw of times.split(',')) {
   const t = raw === 'end' ? tl.duration - 0.01 : Number(raw);
-  renderFrame(ctx as unknown as CanvasRenderingContext2D, tl, t, { width: size, height: size, watermark: 'pleasejusttext.me' });
+  renderFrame(ctx as unknown as CanvasRenderingContext2D, tl, t, { width: size, height: size, watermark: UI_STRINGS[tl.lang].heroTitle });
   const file = `out/frames/frame-${t.toFixed(2)}.png`;
   writeFileSync(file, canvas.toBuffer('image/png'));
   console.log(file);

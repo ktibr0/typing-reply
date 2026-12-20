@@ -1,9 +1,12 @@
+import type { Scene } from './scenes';
 import type { Lang } from '../i18n';
 import type { KeyboardState, Press } from '../keyboard/sim';
 import type { KeyId } from '../keyboard/layout';
-import type { PresetId } from './presets';
+import type { PresetId, Step } from './presets';
 
-export type Mode = 'normal' | 'grandpa' | 'typos' | 'manicure' | 'breaks' | 'drafts';
+export const MODES = ['normal', 'grandpa', 'party', 'cat', 'dad', 'secretary', 'boss', 'programmer',
+  'mittens', 'worker', 't9', 'duel', 'typos', 'manicure', 'breaks', 'drafts'] as const;
+export type Mode = (typeof MODES)[number];
 
 /** A pause where the right hand leaves the phone: a sip of coffee or a smoke. */
 export interface Break {
@@ -20,11 +23,22 @@ export interface Break {
  * - send: the send button is pressed.
  */
 export type TimelineEvent =
-  | ({ t: number; type: 'press' } & Press)
+  | ({ t: number; type: 'press'; drop?: boolean } & Press)
   | { t: number; type: 'hover'; key: KeyId; kb: KeyboardState }
   | { t: number; type: 'send'; kb: KeyboardState };
 
+export interface Gesture {
+  kind: 'forget' | 'clash' | 'block' | 'finish' | 'wipe' | 'rub' | 'tap';
+  t0: number;
+  t1: number;
+  letter?: string;
+}
+
 export interface Timeline {
+  scenes: Scene[];
+  gestures: Gesture[];
+  stamp: boolean;
+  seed: number;
   events: TimelineEvent[];
   /** Total video duration, s. */
   duration: number;
@@ -37,13 +51,18 @@ export interface Timeline {
   voiceSeconds: number;
 }
 
+export type Sanction = 'natural' | 'match' | 'repeat' | 'severe' | 'mercy' | 'ok';
+
 export interface TimelineOptions {
+  stamp?: boolean;
+  steps?: Step[];
   text: string;
   mode: Mode;
   seed: number;
   lang: Lang;
-  /** Voice message length. The video won’t be shorter (“length punishment”), but never longer than maxDuration. */
+  /** Without a sanction the voice duration is the legacy minimum. */
   voiceSeconds?: number;
+  sanction?: Sanction;
   /** Maximum video length, s. */
   maxDuration?: number;
   /** A ready-made reply: the script is fixed and `text` is ignored (see presets.ts). */

@@ -1,4 +1,6 @@
+import { SCENE_PRESETS, sceneFinal, sceneScript, type SceneStep } from './scenes';
 import type { Lang } from '../i18n';
+import { DRAFT_TEXT } from '../i18n/ministry';
 import { DRAFTS } from './drafts';
 import type { Mode } from './types';
 
@@ -13,6 +15,7 @@ import type { Mode } from './types';
  * - send: press send. A script without it never sends.
  */
 export type Step =
+  | SceneStep
   | { do: 'type'; text: string }
   | { do: 'erase'; text: string }
   | { do: 'eraseAll' }
@@ -20,7 +23,9 @@ export type Step =
   | { do: 'wander'; s: number }
   | { do: 'send' };
 
-const SCRIPT_PRESETS = ['stages', 'lastWord', 'hesitate', 'never'] as const;
+export const MINISTRY_PRESETS = ['evolution', 'science', 'meeting', 'clarify', 'ai', 'diplomacy'] as const;
+export const AUDIENCES = ['friends', 'colleagues', 'chief'] as const;
+const SCRIPT_PRESETS = [...SCENE_PRESETS, ...AUDIENCES, 'stages', 'lastWord', 'hesitate', 'never', ...MINISTRY_PRESETS] as const;
 export type ScriptPresetId = (typeof SCRIPT_PRESETS)[number];
 
 /**
@@ -99,8 +104,62 @@ const NEVER: Record<Lang, string[]> = {
   fr: ["Écoute, j'ai écouté ton vocal, et voilà ce que j'en pense :", 'Bref,', 'Bon'],
 };
 
+// Each scene is a sequence of drafts; the last draft is the message sent.
+const MINISTRY_TEXT: Record<(typeof MINISTRY_PRESETS)[number], Record<Lang, readonly string[]>> = {
+  evolution: {
+    ru: ['Наскальная живопись. Письмо.', 'Книгопечатание. Телеграф.', 'Электронная почта.', 'Двадцать первый век. Снова звуки.', 'Удивительно.'],
+    en: ['Cave art. Writing.', 'Print. Telegraph. Email.', '21st century. Sounds again.', 'Amazing.'],
+    es: ['Arte rupestre. Escritura.', 'Imprenta. Telégrafo. Email.', 'Siglo XXI. Sonidos otra vez.', 'Increíble.'],
+    fr: ['Art rupestre. Écriture.', 'Imprimerie. Télégraphe. Email.', 'XXIe siècle. Retour aux sons.', 'Étonnant.'],
+  },
+  science: {
+    ru: ['Прослушал. Изучил.', 'Научная новизна не выявлена.'],
+    en: ['Listened. Reviewed.', 'No scientific novelty found.'],
+    es: ['Escuchado. Revisado.', 'Sin novedad científica.'],
+    fr: ['Écouté. Examiné.', 'Aucune nouveauté scientifique.'],
+  },
+  meeting: {
+    ru: ['Предлагаю созвон.', 'Хотя хватило бы и письма.', 'Давайте организуем совещание.'],
+    en: ['How about a call?', 'An email would do.', 'Let us schedule a meeting.'],
+    es: ['¿Una llamada?', 'Bastaría con un correo.', 'Organicemos una reunión.'],
+    fr: ['On se téléphone ?', 'Un mail suffirait.', 'Organisons une réunion.'],
+  },
+  clarify: {
+    ru: ['Всё понял.', 'А можешь повторить?'],
+    en: ['All clear.', 'Could you repeat that?'],
+    es: ['Todo claro.', '¿Puedes repetirlo?'],
+    fr: ['Tout compris.', 'Tu peux répéter ?'],
+  },
+  ai: {
+    ru: ['Бутафорский ИИ: анализ...', 'Убираю слова-паразиты.', 'Убираю повторы.', 'Сжатие в 847 раз.', 'Да.'],
+    en: ['Pretend AI: analyzing...', 'Removing fillers.', 'Removing repeats.', '847 times shorter.', 'Yes.'],
+    es: ['IA de broma: analizando...', 'Eliminando muletillas.', 'Quitando repeticiones.', '847 veces más corto.', 'Sí.'],
+    fr: ['Fausse IA : analyse...', 'Suppression des euh.', 'Fin des répétitions.', '847 fois plus court.', 'Oui.'],
+  },
+  diplomacy: {
+    ru: ['Ты издеваешься?', 'Глубоко признателен...', 'Спасибо. А можно текстом?'],
+    en: ['Are you kidding me?', 'I am deeply grateful...', 'Thanks. Could you text it?'],
+    es: ['¿Es una broma?', 'Muy agradecido...', 'Gracias. ¿Me lo escribes?'],
+    fr: ['Tu plaisantes ?', 'Infiniment reconnaissant...', 'Merci. Tu peux écrire ?'],
+  },
+};
+
+function revisions(drafts: readonly string[]): Step[] {
+  return drafts.flatMap((text, index): Step[] => [
+    ...(index === 0 ? [] : [{ do: 'eraseAll' } as const]),
+    { do: 'type', text },
+    { do: 'think', s: index === drafts.length - 1 ? [0.6, 1] : [1, 1.6] },
+    ...(index === drafts.length - 1 ? [{ do: 'send' } as const] : []),
+  ]);
+}
 export function presetScript(id: ScriptPresetId, lang: Lang, pick: Pick): Step[] {
   switch (id) {
+    case 'charge': case 'battery': case 'wet': case 'update': case 'compress': case 'repeat': case 'feedback':
+      return sceneScript(id, lang);
+    case 'evolution': case 'science': case 'meeting': case 'clarify': case 'ai': case 'diplomacy':
+      return revisions(MINISTRY_TEXT[id][lang]);
+    case 'friends': case 'colleagues': case 'chief':
+      return revisions([...DRAFT_TEXT[lang][id], lang === 'ru' ? 'Ок' : 'OK']);
     case 'stages':
       return stagesScript(lang, pick, '');
     case 'lastWord': {
@@ -145,14 +204,20 @@ export function presetScript(id: ScriptPresetId, lang: Lang, pick: Pick): Step[]
 export function presetFinal(id: PresetId, lang: Lang): string | null {
   const style = stylePreset(id);
   if (style) return style.text[lang];
-  switch (id as ScriptPresetId) {
+  switch (id) {
+    case 'charge': case 'battery': case 'wet': case 'update': case 'compress': case 'repeat': case 'feedback':
+      return sceneFinal(id, lang);
+    case 'evolution': case 'science': case 'meeting': case 'clarify': case 'ai': case 'diplomacy':
+      return MINISTRY_TEXT[id as (typeof MINISTRY_PRESETS)[number]][lang].at(-1)!;
+    case 'friends': case 'colleagues': case 'chief':
+      return lang === 'ru' ? 'Ок' : 'OK';
     case 'stages':
       return DRAFTS[lang].fallback;
     case 'lastWord':
       return LAST_WORD[lang].base + LAST_WORD[lang].tails.at(-1)!;
     case 'hesitate':
       return HESITATE_REPLY;
-    case 'never':
+    default:
       return null;
   }
 }

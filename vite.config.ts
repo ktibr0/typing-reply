@@ -1,3 +1,4 @@
+import { offlineBuild } from './scripts/pwa-build.ts';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -29,7 +30,8 @@ function minifyHtml(): Plugin {
 // HTTPS=1 npm run dev — self-signed certificate to open the site from a phone over LAN.
 // WebCodecs and Web Share only work in a secure context (https or localhost).
 export default defineConfig({
-  plugins: [minifyHtml(), ...(process.env.HTTPS ? [basicSsl()] : [])],
+  base: './',
+  plugins: [minifyHtml(), offlineBuild(), ...(process.env.HTTPS ? [basicSsl()] : [])],
   build: {
     target: 'es2022',
   },

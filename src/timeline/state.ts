@@ -1,3 +1,4 @@
+import { blackout, reboot } from './scenes';
 import type { KeyboardState } from '../keyboard/sim';
 import type { KeyId } from '../keyboard/layout';
 import type { Timeline } from './types';
@@ -35,6 +36,12 @@ export function stateAt(timeline: Timeline, t: number): TypingState {
     }
   }
 
+  // A power loss or restart clears the unsent draft without inventing backspace taps.
+  for (const scene of timeline.scenes) {
+    if (scene.kind !== 'battery' && scene.kind !== 'update') continue;
+    const at = scene.kind === 'battery' ? blackout : reboot;
+    if (t >= scene.t0 + at * (scene.t1 - scene.t0)) graphemes.length = 0;
+  }
   kb ??= timeline.events[timeline.events.length - 1]?.kb ?? { lang: timeline.lang, page: 'letters', shift: false, capsLock: false };
   return { graphemes, kb, lastPress, sentAt };
 }

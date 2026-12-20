@@ -1,63 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b84fe" />
-
-    <!-- Static meta tags in English: search engines and messenger link previews read them
-         (they don't run JS). For people, main.ts translates title/description to the browser language. -->
-    <title>please just text me — reply to voice messages with a typing video</title>
-    <meta
-      name="description"
-      content="Got another voice message? Reply just as inconveniently: type your answer and get a video of hands slowly typing it on a phone. Free, nothing to install."
-    />
-
-    <link rel="alternate" hreflang="x-default" href="https://pleasejusttext.me/" />
-    <link rel="alternate" hreflang="en" href="https://pleasejusttext.me/?lang=en" />
-    <link rel="alternate" hreflang="ru" href="https://pleasejusttext.me/?lang=ru" />
-    <link rel="alternate" hreflang="es" href="https://pleasejusttext.me/?lang=es" />
-    <link rel="alternate" hreflang="fr" href="https://pleasejusttext.me/?lang=fr" />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="please just text me" />
-    <meta property="og:url" content="https://pleasejusttext.me/" />
-    <meta property="og:title" content="Another voice message? Reply with a video of you typing." />
-    <meta
-      property="og:description"
-      content="Type your answer — get a video of hands slowly typing it on a phone. To read it, they’ll have to watch."
-    />
-    <meta property="og:image" content="https://pleasejusttext.me/og.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Hands typing a reply on a phone next to a voice message" />
-    <meta name="twitter:card" content="summary_large_image" />
-
+    <meta name="theme-color" content="#f5f0e5" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Письменность" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Министерство письменности</title>
+    <meta name="description" content="Преврати ответ на голосовое в видео с неспешным набором текста." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "please just text me",
-        "url": "https://pleasejusttext.me/",
-        "description": "Reply to voice messages with a video of hands typing your answer on a phone.",
-        "applicationCategory": "EntertainmentApplication",
-        "operatingSystem": "Any",
-        "inLanguage": ["en", "ru", "es", "fr"],
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-      }
-    </script>
   </head>
   <body>
-    <!-- Background: floating voice messages with absurd durations. Filled in by main.ts. -->
-    <div id="voice-rain" aria-hidden="true"></div>
-
     <main id="app">
       <nav class="topbar">
-        <span class="brand"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>please just text me</span>
-        <!-- Shows an icon + language code; a transparent native select on top opens the system picker on tap -->
+        <span class="bureau"><button type="button" id="archive-trigger" aria-haspopup="dialog" aria-controls="archive"><img src="/favicon.svg" width="38" height="38" alt="" /></button><span data-i18n="bureau"></span></span>
+        <a href="#about" class="why" data-i18n="whyLink"></a>
         <label class="lang-switch">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="12" cy="12" r="9" />
@@ -72,6 +31,13 @@
           </select>
         </label>
       </nav>
+      <section id="pwa" hidden>
+        <div class="pwa-row">
+          <span id="pwa-status" role="status"></span>
+          <button type="button" id="pwa-action" aria-controls="pwa-help" hidden></button>
+        </div>
+        <p id="pwa-help" hidden></p>
+      </section>
 
       <!-- Instagram/TikTok/Facebook in-app browsers: “Send” often doesn't work there. Shown by main.ts. -->
       <div id="inapp" class="inapp" role="note" hidden>
@@ -86,40 +52,124 @@
       </div>
 
       <header class="hero">
-        <h1 data-i18n="heroTitle">Another voice message?</h1>
-        <p class="lead">
-          <span data-i18n="heroLead">Reply just as inconveniently: a video of you typing the answer. Let them sit through it.</span>
-          <a href="#about" class="why" data-i18n="whyLink">Why?</a>
-        </p>
+        <div>
+          <h1 data-i18n="heroTitle">Министерство письменности</h1>
+          <p data-i18n="heroLead">Сохраняем достижения цивилизации с IV тысячелетия до нашей эры.</p>
+        </div>
+        <img id="evolution" src="/evolution.png" alt="От наскальной живописи до голосового сообщения" width="2172" height="724" />
       </header>
 
-      <section class="card">
+      <section class="paper">
+        <div class="toolbar">
         <div class="tabs" role="tablist">
-          <button type="button" role="tab" id="tab-write" aria-selected="true" aria-controls="form" data-i18n="tabWrite">Your text</button>
-          <button type="button" role="tab" id="tab-presets" aria-selected="false" aria-controls="presets-panel" tabindex="-1" data-i18n="tabPresets">Ready-made</button>
+          <button type="button" role="tab" id="tab-write" aria-selected="true" aria-controls="form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14zM13 20h8"/></svg><span data-i18n="tabWrite"></span></button>
+          <button type="button" role="tab" id="tab-presets" aria-selected="false" aria-controls="presets-panel" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg><span data-i18n="tabPresets"></span></button>
+          <button type="button" role="tab" id="tab-editor" aria-selected="false" aria-controls="form" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h4m4 0h10M3 12h10m4 0h4M3 19h4m4 0h10"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></svg><span data-studio="editor"></span></button>
+        </div>
+          <label class="stamp-choice"><input type="checkbox" id="stamp" checked /><span data-studio="stamp"></span></label>
+        </div>
+        <div class="sound-strip">
+          <label><input id="sound" type="checkbox" disabled /><span data-i18n="soundLabel"></span></label>
+          <div class="effects">
+            <select id="effect"></select>
+            <button type="button" id="listen" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+            </button>
+          </div>
+          <input id="volume" type="range" min="0" max="100" value="65" disabled data-i18n-aria="volumeLabel" />
+          <span id="audio-error" class="hint" role="status" data-studio="audioError" hidden></span>
+          <span id="silent" data-i18n="silent" hidden></span>
         </div>
         <form id="form" role="tabpanel" aria-labelledby="tab-write">
-          <label>
-            <span class="label-row"><span data-i18n="textLabel">Your reply</span><span id="counter"></span></span>
-            <textarea id="text" rows="4" required data-i18n-placeholder="textPlaceholder" placeholder="Type what you wanted to say…"></textarea>
-          </label>
-          <div class="style-row">
+          <div class="fields">
+            <fieldset id="editor-panel" hidden disabled>
+              <div class="library-row">
+                <select id="scenario-library"></select>
+                <button type="button" id="new-scenario" data-studio="newScript"></button>
+              </div>
+              <div class="label-row">
+                <label for="scenario-name" data-studio="scenarioName"></label>
+                <button type="button" id="delete-scenario" data-studio="deleteScript" hidden></button>
+              </div>
+              <input id="scenario-name" maxlength="60" autocomplete="off" />
+              <div class="label-row">
+                <span data-studio="steps"></span>
+                <button type="button" id="add-step">＋ <span data-studio="addStep"></span></button>
+              </div>
+              <div id="steps"></div>
+              <p class="hint" id="unsent" data-studio="unsent" hidden></p>
+              <p class="hint" id="scenario-error" role="alert"></p>
+              <div class="editor-actions">
+                <button type="button" id="save-scenario" data-studio="save"></button>
+                <button type="button" id="export-scenario" data-studio="exportFile"></button>
+                <button type="button" id="open-import" data-studio="importFile"></button>
+                <input type="file" id="import-scenario" accept=".json,application/json" hidden />
+              </div>
+              <p class="hint" id="scenario-status" role="status"></p>
+            </fieldset>
+            <label id="write-panel">
+              <span class="label-row"><span data-i18n="textLabel"></span><span id="counter"></span></span>
+              <textarea id="text" rows="3" required data-i18n-placeholder="textPlaceholder"></textarea>
+            </label>
+            <p id="limit-hint" class="hint" hidden></p>
             <label>
-              <span data-i18n="modeLabel">Typing style</span>
+              <span data-i18n="modeLabel"></span>
               <select id="mode">
                 <option value="normal" data-i18n="modeNormal">Normal</option>
                 <option value="grandpa" data-i18n="modeGrandpa">Grandpa, one finger</option>
+                <option value="party" data-i18n="modeParty">After the office party</option>
+                <option value="cat" data-studio="catMode"></option>
+                <option value="dad" data-studio="dadMode"></option>
+                <option value="secretary" data-studio="secretaryMode"></option>
+                <option value="boss" data-studio="bossMode"></option>
+                <option value="programmer" data-studio="programmerMode"></option>
+                <option value="mittens" data-studio="mittensMode"></option>
+                <option value="worker" data-studio="workerMode"></option>
+                <option value="t9" data-studio="t9Mode"></option>
+                <option value="duel" data-studio="duelMode"></option>
                 <option value="typos" data-i18n="modeTypos">With typos</option>
                 <option value="manicure" data-i18n="modeManicure">With a manicure 💅</option>
                 <option value="breaks" data-i18n="modeBreaks">With coffee &amp; smoke breaks ☕</option>
                 <option value="drafts" data-i18n="modeDrafts">With second thoughts 🙃</option>
               </select>
-              <small class="style-note" data-i18n="styleNote">Preview, sped up</small>
             </label>
-            <canvas id="style-preview" class="style-preview" aria-hidden="true"></canvas>
+            <div class="measure">
+              <div>
+                <span id="voice-label" data-i18n="voiceLabel"></span>
+                <div class="time" role="group" aria-labelledby="voice-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>
+                  <input id="voice-minutes" data-i18n-aria="minutes" type="number" min="0" max="99" inputmode="numeric" value="00" required />
+                  <span>:</span>
+                  <input id="voice-seconds" data-i18n-aria="seconds" type="number" min="0" max="59" inputmode="numeric" value="12" required />
+                </div>
+              </div>
+              <label>
+                <span data-i18n="sanctionLabel"></span>
+                <select id="sanction">
+                  <option value="match" data-i18n="match"></option>
+                  <option value="natural" data-i18n="natural"></option>
+                  <option value="mercy" data-i18n="mercy"></option>
+                  <option value="repeat" data-i18n="repeat"></option>
+                  <option value="severe" data-i18n="severe"></option>
+                  <option value="ok" data-i18n="ok"></option>
+                </select>
+              </label>
+            </div>
+            <p id="time-hint" role="status" class="hint" hidden></p>
+            <button id="render" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 9l5 3-5 3z"/></svg><span data-i18n="render"></span></button>
           </div>
-          <p id="limit-hint" class="hint" hidden></p>
-          <button id="render" type="submit" data-i18n="render">Make the video</button>
+          <aside class="monitor">
+            <div class="label-row"><span data-i18n="previewTitle"></span><output id="runtime"></output></div>
+            <canvas id="style-preview" aria-hidden="true"></canvas>
+            <div class="controls">
+              <label class="speed">
+                <input type="range" min="1" max="8" value="2" step="1" id="speed" data-i18n-aria="speed" />
+                <output id="rate" for="speed">2×</output>
+              </label>
+              <button type="button" id="retake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-2 4-3m6-7c1-1 2-2 3-2h3m-3-3 3 3-3 3"/></svg><span data-i18n="take"></span></button>
+            </div>
+            <output id="estimate" class="forecast"></output>
+          </aside>
         </form>
         <div id="presets-panel" class="presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
           <p class="presets-lead" data-i18n="presetsLead">Tap a scenario and the video is ready. Previews are sped up.</p>
@@ -127,34 +177,31 @@
         </div>
       </section>
 
-      <section id="about" class="card about">
-        <h2 data-i18n="aboutTitle">Why this exists</h2>
-        <p data-i18n="about1">
-          Voice messages are convenient for the person recording them. Not for the one receiving them: you can’t skim them,
-          can’t read them in a meeting, on the subway without headphones or at 3 a.m. next to someone sleeping. So you listen
-          to two minutes of “so, um, listen…” to get one sentence.
-        </p>
-        <p data-i18n="about2">
-          People have wanted to answer in kind for a long time — some film themselves writing a reply with a pen on paper,
-          others typing it in Word. We made it one tap: write your reply and get a video of hands unhurriedly typing it on a
-          phone. To read it, they’ll have to watch. Exactly like you had to listen.
-        </p>
-        <p data-i18n="about3">It’s a joke, not a war. Send it, laugh together — and maybe the next message will arrive as text.</p>
-        <p class="note-soft" data-i18n="about5">
-          To be clear: voice messages are great when there’s no better way. If you’re driving, find typing or reading the
-          screen hard, or your hands are just busy — record away. The joke is about the habit of sending a two-minute voice
-          note where one line would do, and it’s meant for people who’ll laugh along with you.
-        </p>
-        <p class="privacy" data-i18n="about4">The video is made right on your phone. Your text is never uploaded or stored anywhere. We only count anonymous visits and button taps — no cookies.</p>
-      </section>
-
+      <details id="about">
+        <summary data-i18n="aboutTitle"></summary>
+        <p data-i18n="about1"></p>
+        <p data-i18n="about2"></p>
+        <p data-i18n="about3"></p>
+        <p data-i18n="about5"></p>
+        <p data-i18n="about4"></p>
+      </details>
       <footer>
-        <p data-i18n="footer">Made on your device · nothing is uploaded</p>
-        <!-- Keep on one line: the HTML minifier strips line breaks between tags together with the spaces -->
-        <p><span data-i18n="contactLead">Ideas or found a bug?</span> <a href="mailto:hello@pleasejusttext.me">hello@pleasejusttext.me</a> · <a href="https://github.com/lgordey/typing-reply" rel="noopener">GitHub</a></p>
+        <p data-i18n="footer"></p>
+        <a href="https://github.com/lgordey/typing-reply" target="_blank" rel="noopener"><span data-i18n="original"></span> · Gordey ↗</a>
       </footer>
     </main>
-
+    <dialog id="archive" aria-labelledby="archive-title" aria-describedby="archive-hint">
+      <div class="sheet-head">
+        <h2 id="archive-title"></h2>
+        <button type="button" class="icon-btn" id="archive-close" data-i18n-aria="close" autofocus>×</button>
+      </div>
+      <p id="archive-hint"></p>
+      <div id="archive-list"></div>
+      <details id="classified">
+        <summary></summary>
+        <button type="button"></button>
+      </details>
+    </dialog>
     <!-- Result sheet: opens on “Make the video” — progress first, then the video and “Send”. -->
     <dialog id="sheet" aria-labelledby="sheet-title">
       <div class="sheet">
@@ -167,13 +214,14 @@
           </button>
         </div>
         <div class="sheet-media">
-          <video id="preview" playsinline muted loop autoplay></video>
+          <video id="preview" playsinline muted loop autoplay controls></video>
           <div id="sheet-progress" class="sheet-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
             <span class="typing-dots big" aria-hidden="true"><i></i><i></i><i></i></span>
             <span id="sheet-pct" class="pct">0%</span>
             <span class="bar"><i id="sheet-bar"></i></span>
           </div>
         </div>
+        <button id="autoplay-hint" type="button" class="link-btn" hidden></button>
         <p id="sheet-note" class="note"></p>
         <button id="share" type="button" class="primary"></button>
         <p id="share-hint" class="note"></p>

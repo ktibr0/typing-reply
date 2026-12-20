@@ -1,7 +1,6 @@
 import { loadFonts } from './fonts';
-import type { Lang } from './i18n';
 import { renderFrame } from './render/renderFrame';
-import { END_CARD, generateTimeline, type Mode, type PresetId, type Timeline } from './timeline';
+import { END_CARD, generateTimeline, type Timeline, type TimelineOptions } from './timeline';
 
 /**
  * Live “GIF” previews: the real renderer plays a timeline sped up in a small canvas. Used for the
@@ -16,9 +15,7 @@ const LOOP_SECONDS = 7;
 const FPS_STEPS = [12, 8, 5];
 /** Average draw time of one preview frame, ms, above which we step down. */
 const SLOW_MS = 8;
-const SEED = 7;
-
-export type PreviewSpec = { preset: PresetId } | { mode: Mode; text: string };
+export type PreviewSpec = TimelineOptions & { speed?: number; runtime?: HTMLOutputElement; onTimeline?: (timeline: Timeline) => void };
 
 export interface Previews {
   /** Swap what a canvas plays (e.g. the user changed the style or the text). Restarts its loop. */
@@ -39,20 +36,19 @@ interface Item {
   t0: number;
 }
 
-function timelineFor(spec: PreviewSpec, lang: Lang): Timeline {
-  return 'preset' in spec
-    ? generateTimeline({ text: '', lang, mode: 'drafts', seed: SEED, preset: spec.preset })
-    : generateTimeline({ text: spec.text, lang, mode: spec.mode, seed: SEED });
-}
-
-export function startPreviews(items: { canvas: HTMLCanvasElement; spec: PreviewSpec }[], lang: Lang): Previews {
+export function startPreviews(items: { canvas: HTMLCanvasElement; spec: PreviewSpec }[]): Previews {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let fontsReady = false;
 
   const setTimeline = (p: Item, spec: PreviewSpec) => {
-    p.tl = timelineFor(spec, lang);
-    p.span = p.tl.duration - END_CARD;
-    p.speed = Math.max(1.5, p.span / LOOP_SECONDS);
+    p.tl = generateTimeline(spec);
+    spec.onTimeline?.(p.tl);
+    if (spec.runtime) {
+      const seconds = Math.ceil(p.tl.duration);
+      spec.runtime.value = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }
+    p.span = p.tl.duration - (p.tl.stamp ? END_CARD : 0);
+    p.speed = spec.speed ?? Math.max(1.5, p.span / LOOP_SECONDS);
     p.t0 = performance.now();
   };
   const previews: Item[] = items.map(({ canvas, spec }) => {
@@ -88,10 +84,9 @@ export function startPreviews(items: { canvas: HTMLCanvasElement; spec: PreviewS
   void loadFonts().finally(() => {
     if (stopped) return;
     fontsReady = true;
-    if (reduced) {
-      for (const p of previews) drawOne(p, 0);
-      return;
-    }
+    // Give off-screen preset cards a still, too. Only animate visible previews.
+    for (const p of previews) drawOne(p, p.t0 + 1000 * p.span * 0.4 / p.speed);
+    if (reduced) return;
     for (const p of previews) io.observe(p.canvas);
     const tick = (now: number) => {
       if (stopped) return;
