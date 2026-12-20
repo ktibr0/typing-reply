@@ -20,8 +20,6 @@ The [guide in Russian](docs/guide.md) covers scenes, sound, installation and pho
 
 Warm thanks to Gordey ([@lgordey](https://github.com/lgordey)) for the wonderful idea and open source work! This project grew from [typing-reply](https://github.com/lgordey/typing-reply). Visit the [original site](https://pleasejusttext.me), too.
 
-On https://ministry.ktibr.ru/ only, Yandex Metrica (115233450) starts after opt-in and records page views and the video_created goal after successful generation. Yandex receives IP and browser technical data and may use cookies. Webvisor and click maps are disabled. Text, scenarios and files are not sent. Use **Analytics settings** in the footer to withdraw consent for future collection. The app works without consent.
-
 ## For developers
 
 You need Node.js 24 and a modern browser with WebCodecs. Run these commands in the project directory.

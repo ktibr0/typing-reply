@@ -1,5 +1,4 @@
 import { watchInstall } from './pwa';
-import { setupConsent } from './consent';
 import { playPreview } from './playback';
 import { SCENE_LABELS } from './i18n/scenes';
 import './style.css';
@@ -62,15 +61,12 @@ const storage = {
 let lang: Lang = detectLang(location.search, navigator.languages ?? [navigator.language], storage.get(LANG_KEY));
 let ui = UI_STRINGS[lang];
 const refreshInstall = import.meta.env.PROD ? watchInstall(() => lang) : () => {};
-const consent = import.meta.env.PROD && location.origin === 'https://ministry.ktibr.ru'
-  ? setupConsent(storage) : undefined;
 
 function applyLang(next: Lang) {
   lang = next;
   ui = UI_STRINGS[lang];
   translateArchive(lang);
   refreshInstall();
-  consent?.translate(lang);
   document.documentElement.lang = lang;
   document.title = ui.metaTitle;
   document.querySelector('meta[name="description"]')?.setAttribute('content', ui.metaDescription);
@@ -681,7 +677,6 @@ async function makeReply(options: TimelineOptions) {
       const url = current.url;
       playPreview(previewEl, autoplayHint, level > 0, () =>
         sheet.open && sheetState?.kind === 'ready' && current?.url === url);
-      consent?.exported();
     }
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') return;

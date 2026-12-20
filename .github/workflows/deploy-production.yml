@@ -34,9 +34,6 @@ jobs:
 
       - name: Test & build app
         if: inputs.target == 'app'
-        env:
-          # Cloudflare Web Analytics token: GitHub → Settings → Secrets and variables → Actions → Variables
-          VITE_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
         run: |
           npm test
           npm run build
